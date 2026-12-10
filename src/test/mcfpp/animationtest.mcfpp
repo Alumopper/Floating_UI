@@ -1,0 +1,15 @@
+@Test
+func animation() {
+    const uuid = UUID("0-0-0-0-1")
+    summon<ItemDisplay>(0 0 0, { item: { id: "minecraft:stone" }, UUID: uuid })
+    entityByUUID(uuid).withEntityCtx { ctx ->
+        ctx.executor.addTag("qwq")
+        startAnim(Vector3Anim(
+                [0, 3, 0],
+                [0, 0, 0],
+                60,
+                "transformation.translation",
+                EaseFunction.BounceOut
+        ))
+    }
+}

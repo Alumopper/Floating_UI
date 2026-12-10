@@ -1,0 +1,250 @@
+namespace dio
+
+import mcfpp.math:*
+
+// 曲线公式参考 https://easings.net/en 。p 是 0 到 1 的动画进度。
+// Back 和 Elastic 的返回值可以越过 0 或 1。
+const PI: float = 3.141592653589793
+const BACK_OVERSHOOT: float = 1.70158
+
+enum EaseFunction {
+    Linear = linear
+    SineIn = sineIn
+    SineOut = sineOut
+    SineInOut = sineInOut
+    QuadIn = quadIn
+    QuadOut = quadOut
+    QuadInOut = quadInOut
+    CubicIn = cubicIn
+    CubicOut = cubicOut
+    CubicInOut = cubicInOut
+    QuartIn = quartIn
+    QuartOut = quartOut
+    QuartInOut = quartInOut
+    QuintIn = quintIn
+    QuintOut = quintOut
+    QuintInOut = quintInOut
+    ExpoIn = expoIn
+    ExpoOut = expoOut
+    ExpoInOut = expoInOut
+    CircIn = circIn
+    CircOut = circOut
+    CircInOut = circInOut
+    BackIn = backIn
+    BackOut = backOut
+    BackInOut = backInOut
+    ElasticIn = elasticIn
+    ElasticOut = elasticOut
+    ElasticInOut = elasticInOut
+    BounceIn = bounceIn
+    BounceOut = bounceOut
+    BounceInOut = bounceInOut
+}
+
+func linear(p: float): float {
+    return p
+}
+
+func sineIn(p: float): float {
+    return 1.0 - cos(p * PI * 0.5)
+}
+
+func sineOut(p: float): float {
+    return sin(p * PI * 0.5)
+}
+
+func sineInOut(p: float): float {
+    return 0.5 * (1.0 - cos(PI * p))
+}
+
+func quadIn(p: float): float {
+    return p * p
+}
+
+func quadOut(p: float): float {
+    return p * (2.0 - p)
+}
+
+func quadInOut(p: float): float {
+    if (p < 0.5) {
+        return 2.0 * p * p
+    }
+    var t = 1.0 - p
+    return 1.0 - (2.0 * t * t)
+}
+
+func cubicIn(p: float): float {
+    return p * p * p
+}
+
+func cubicOut(p: float): float {
+    var t = 1.0 - p
+    return 1.0 - t * t * t
+}
+
+func cubicInOut(p: float): float {
+    if (p < 0.5) {
+        return 4.0 * p * p * p
+    }
+    var t = 1.0 - p
+    return 1.0 - (4.0 * t * t * t)
+}
+
+func quartIn(p: float): float {
+    var squared = p * p
+    return squared * squared
+}
+
+func quartOut(p: float): float {
+    var t = 1.0 - p
+    var squared = t * t
+    return 1.0 - squared * squared
+}
+
+func quartInOut(p: float): float {
+    if (p < 0.5) {
+        var squared = p * p
+        return 8.0 * squared * squared
+    }
+    var t = 1.0 - p
+    var squared = t * t
+    return 1.0 - (8.0 * squared * squared)
+}
+
+func quintIn(p: float): float {
+    var squared = p * p
+    return squared * squared * p
+}
+
+func quintOut(p: float): float {
+    var t = 1.0 - p
+    var squared = t * t
+    return 1.0 - squared * squared * t
+}
+
+func quintInOut(p: float): float {
+    if (p < 0.5) {
+        var squared = p * p
+        return 16.0 * squared * squared * p
+    }
+    var t = 1.0 - p
+    var squared = t * t
+    return 1.0 - (16.0 * squared * squared * t)
+}
+
+func expoIn(p: float): float {
+    if (p == 0.0) {
+        return 0.0
+    }
+    return pow(2.0, 10.0 * p - 10.0)
+}
+
+func expoOut(p: float): float {
+    if (p == 1.0) {
+        return 1.0
+    }
+    return 1.0 - pow(2.0, -10.0 * p)
+}
+
+func expoInOut(p: float): float {
+    if (p == 0.0 || p == 1.0) {
+        return p
+    }
+    if (p < 0.5) {
+        return 0.5 * pow(2.0, 20.0 * p - 10.0)
+    }
+    return 1.0 - (0.5 * pow(2.0, 10.0 - (20.0 * p)))
+}
+
+func circIn(p: float): float {
+    return 1.0 - sqrt(1.0 - p * p)
+}
+
+func circOut(p: float): float {
+    var t = 1.0 - p
+    return sqrt(1.0 - t * t)
+}
+
+func circInOut(p: float): float {
+    if (p < 0.5) {
+        var t = 2.0 * p
+        return 0.5 * (1.0 - sqrt(1.0 - t * t))
+    }
+    var t = 2.0 * (1.0 - p)
+    return 0.5 * (1.0 + sqrt(1.0 - t * t))
+}
+
+func backIn(p: float): float {
+    return p * p * (p - BACK_OVERSHOOT * (1.0 - p))
+}
+
+func backOut(p: float): float {
+    var t = p - 1.0
+    return 1.0 + t * t * (t + BACK_OVERSHOOT * p)
+}
+
+func backInOut(p: float): float {
+    const overshoot: float = BACK_OVERSHOOT * 1.525
+    if (p < 0.5) {
+        var t = 2.0 * p
+        return 0.5 * t * t * (t - overshoot * (1.0 - t))
+    }
+    var t = 2.0 * p - 2.0
+    return 1.0 + 0.5 * t * t * (t + overshoot * (1.0 + t))
+}
+
+func elasticIn(p: float): float {
+    if (p == 0.0 || p == 1.0) {
+        return p
+    }
+    var phase = (10.75 - (10.0 * p)) * (2.0 * PI / 3.0)
+    return pow(2.0, 10.0 * p - 10.0) * sin(phase)
+}
+
+func elasticOut(p: float): float {
+    if (p == 0.0 || p == 1.0) {
+        return p
+    }
+    var phase = (10.0 * p - 0.75) * (2.0 * PI / 3.0)
+    return 1.0 + pow(2.0, -10.0 * p) * sin(phase)
+}
+
+func elasticInOut(p: float): float {
+    if (p == 0.0 || p == 1.0) {
+        return p
+    }
+    var phase = (20.0 * p - 11.125) * (2.0 * PI / 4.5)
+    if (p < 0.5) {
+        return -0.5 * pow(2.0, 20.0 * p - 10.0) * sin(phase)
+    }
+    return 1.0 + 0.5 * pow(2.0, 10.0 - (20.0 * p)) * sin(phase)
+}
+
+func bounceIn(p: float): float {
+    return 1.0 - bounceOut(1.0 - p)
+}
+
+func bounceOut(p: float): float {
+    const scale: float = 7.5625
+    const divisor: float = 2.75
+    if (p < 1.0 / divisor) {
+        return scale * p * p
+    }
+    if (p < 2.0 / divisor) {
+        var t = p - 1.5 / divisor
+        return scale * t * t + 0.75
+    }
+    if (p < 2.5 / divisor) {
+        var t = p - 2.25 / divisor
+        return scale * t * t + 0.9375
+    }
+    var t = p - 2.625 / divisor
+    return scale * t * t + 0.984375
+}
+
+func bounceInOut(p: float): float {
+    if (p < 0.5) {
+        return 0.5 * (1.0 - bounceOut(1.0 - (2.0 * p)))
+    }
+    return 0.5 * (1.0 + bounceOut(2.0 * p - 1.0))
+}

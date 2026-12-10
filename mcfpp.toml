@@ -1,0 +1,22 @@
+"schema" = 1
+"name" = "DIO"
+"namespace" = "dio"
+"version" = "26.3"
+"description" = "A new MCFPP datapack"
+"sourcePath" = "src/main/mcfpp"
+"targetPath" = "build"
+"dataPath" = "src/main/resources/data"
+"assetsPath" = "src/main/resources/assets"
+
+["toolchain"]
+"version" = "java25-v1"
+
+["mni"]
+"enabled" = false
+
+[library]
+coordinate = "moe.afox.lib:floating_ui"
+version = "0.1.0"
+
+[publish]
+license = "MIT"

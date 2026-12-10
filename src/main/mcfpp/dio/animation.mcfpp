@@ -1,0 +1,268 @@
+namespace dio
+
+import mcfpp.minecraft.entity:PoolEntry
+import mcfpp.minecraft.entity:entityPool
+import mcfpp.math:Quat
+import mcfpp.math:QuatInterpolation
+
+typealias(EntityExecutionContext) -> void as AnimEvent
+
+const displays = entityPool<ItemDisplay, AnimationTask>("dio:qwq")
+
+enum AnimType {
+    quat = "quat"
+    single = "single"
+    vector2 = "vec2"
+    vector3 = "vec3"
+}
+
+data SingleAnim: AnimData {
+    var type: AnimType.single = AnimType.single
+    var start: float
+    var end: float
+    var delta: float
+
+    new(
+        start: float,
+        end: float,
+        time: int,
+        target: string,
+        ease: EaseFunction = EaseFunction.Linear,
+        delay: int?= null,
+        onStart: AnimEvent?= null,
+        onEnd: AnimEvent?= null
+    ) {
+        return {
+            type: AnimType.single,
+            start: start,
+            end: end,
+            delta: end - start,
+            time: time,
+            delay: delay,
+            onStart: onStart,
+            onEnd: onEnd,
+            ease: ease,
+            frame: 0,
+            target: target
+        } as SingleAnim
+    }
+}
+
+func isSingle(anim: AnimationValues): anim is SingleAnim {
+    return anim.type == AnimType.single
+}
+
+data Vector2Anim: AnimData {
+    var type: AnimType.vector2 = AnimType.vector2
+    var start: fvec2
+    var end: fvec2
+    var delta: fvec2
+
+    new(
+        start: fvec2,
+        end: fvec2,
+        time: int,
+        target: string,
+        ease: EaseFunction = EaseFunction.Linear,
+        delay: int?= null,
+        onStart: AnimEvent?= null,
+        onEnd: AnimEvent?= null
+    ) {
+        return {
+            type: AnimType.vector2,
+            start: start,
+            end: end,
+            delta: end - start,
+            time: time,
+            delay: delay,
+            onStart: onStart,
+            onEnd: onEnd,
+            ease: ease,
+            frame: 0,
+            target: target
+        } as Vector2Anim
+    }
+}
+
+func isVector2(anim: AnimationValues): anim is Vector2Anim {
+    return anim.type == AnimType.vector2
+}
+
+data Vector3Anim: AnimData {
+    var type: AnimType.vector3 = AnimType.vector3
+    var start: fvec3
+    var end: fvec3
+    var delta: fvec3
+
+    new(
+        start: fvec3,
+        end: fvec3,
+        time: int,
+        target: string,
+        ease: EaseFunction = EaseFunction.Linear,
+        delay: int?= null,
+        onStart: AnimEvent?= null,
+        onEnd: AnimEvent?= null
+    ) {
+        return {
+            type: AnimType.vector3,
+            start: start,
+            end: end,
+            delta: end - start,
+            time: time,
+            delay: delay,
+            onStart: onStart,
+            onEnd: onEnd,
+            ease: ease,
+            frame: 0,
+            target: target
+        } as Vector3Anim
+    }
+}
+
+func isVector3(anim: AnimationValues): anim is Vector3Anim {
+    return anim.type == AnimType.vector3
+}
+
+data QuatAnim: AnimData {
+    var type: AnimType.quat = AnimType.quat
+    var start: Quat
+    var end: Quat
+    var delta: QuatInterpolation?
+
+    new(
+        start: Quat,
+        end: Quat,
+        time: int,
+        target: string,
+        ease: EaseFunction = EaseFunction.Linear,
+        delay: int?= null,
+        onStart: AnimEvent?= null,
+        onEnd: AnimEvent?= null
+    ) {
+        return {
+            type: AnimType.quat,
+            start: start,
+            end: end,
+            delta: start.prepareSlerp(end),
+            time: time,
+            delay: delay,
+            onStart: onStart,
+            onEnd: onEnd,
+            ease: ease,
+            frame: 0,
+            target: target
+        } as QuatAnim
+    }
+}
+
+func isQuat(anim: AnimationValues): anim is QuatAnim {
+    return anim.type == AnimType.quat
+}
+
+
+data AnimationValues {
+    var start: any?
+    var end: any
+    var delta: any?
+    var type: AnimType
+    var ease: EaseFunction = EaseFunction.Linear
+    var target: string
+}
+
+data AnimData: AnimationValues {
+    var time: int
+    var delay: int?
+    var onStart: AnimEvent?
+    var onEnd: AnimEvent?
+    var frame: int = 0
+}
+
+data StoredAnimation: AnimationValues {
+    var duration: float
+}
+
+data AnimationTask {
+    var values: StoredAnimation
+    var time: int
+    var frame: int
+}
+
+data PointerView {
+    var `data`: AnimData
+}
+
+context(ctx: EntityContext)
+func startAnim(anim: AnimData) {
+    if (anim.time <= 0) { return }
+    if (anim.start == null) {
+        anim.start.copyFrom(ctx.executor.dat().path<nbt>(anim.target))
+    }
+    registerAnimation(anim)
+}
+
+context(ctx: EntityContext)
+func registerAnimation(anim: AnimData) {
+    if (anim.start == null) { return }
+    displays.add(ctx, {
+            time: anim.time, frame: 0,
+            values: {
+                start: anim.start, end: anim.end, delta: anim.delta, type: anim.type, ease: anim.ease,
+                target: anim.target, duration:toFloat(anim.time)
+            }
+    })
+}
+
+/// 更新动画。
+func updateAnim(entry: PoolEntry<ItemDisplay, AnimationTask>) {
+    if (entry.state.frame >= entry.state.time) {
+        finishAnimation(entry)
+        return
+    }
+    var anim = entry.state.values
+    var targetPath = anim.target
+    var progress = anim.ease(toFloat(entry.state.frame) / anim.duration)
+    var result: nbt
+    if (isSingle(anim)) {
+        result = anim.start + anim.delta * progress
+    } else if (isVector2(anim)) {
+        result = anim.start + anim.delta * progress
+    } else if (isVector3(anim)) {
+        result = anim.start + anim.delta * progress
+    } else if (isQuat(anim)) {
+        result = anim.delta!!.at(progress)
+    } else {
+        return
+    }
+    entry.withTarget { target ->
+        target.dat().path<nbt>(targetPath).set(result)
+    }
+    entry.state.frame += 1
+}
+
+func finishAnimation(entry: PoolEntry<ItemDisplay, AnimationTask>) {
+    var anim = entry.state.values
+    var targetPath = anim.target
+    entry.withTarget { target ->
+        target.dat().path<nbt>(targetPath).set(anim.end as nbt)
+    }
+    entry.remove()
+}
+
+@Load
+func loadAnimations() {
+    /execute in minecraft:overworld run forceload add 0 0
+    /schedule function dio:wait_for_animation_chunk 1t replace
+}
+
+func waitForAnimationChunk() {
+    /execute in minecraft:overworld unless loaded 0 300 0 run schedule function dio:wait_for_animation_chunk 1t replace
+    displays.init({ id: "minecraft:overworld" }, 0 300 0)
+}
+
+@Tick
+func tick() {
+    displays.forEach { entry ->
+        updateAnim(entry)
+    }
+}
